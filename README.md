@@ -45,4 +45,6 @@ Built with a clean light theme, a **Simple vs. Engineer** view toggle, 14 intera
 
 ### 1. Start The Code
 ```bash
+cd "C:\Users\Admin\Downloads\Jal-Vitran-main\Jal-Vitran-main"
+python -m pip install -r requirements.txt
 python app.py
