@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Check tap pressure across town, test a burst, and verify drinking-water safety{% endblock %}
+
+{% block content %}
+<!-- 4 Spacious KPI Cards -->
+<section class="kpi-grid-4 stage-in">
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Ward 4 End Pressure</span><span class="eng-only font-mono text-blue" style="font-size:0.68rem;">≥12 m</span></div>
+    <div class="kpi-value tabular-nums"><span id="hy-tail">--</span> <span style="font-size:0.9rem;font-weight:600;color:#64748B;">m</span></div>
+    <span class="kpi-pill amber" id="hy-tail-pill">Checking tap head…</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Leak Saved (28→16m)</span><span class="eng-only font-mono text-emerald" style="font-size:0.68rem;">FAVAD</span></div>
+    <div class="kpi-value tabular-nums text-emerald"><span id="hy-favad">48.9%</span></div>
+    <span class="kpi-pill emerald">Gentle night pressure works</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Overnight Leak Check</span><span class="eng-only font-mono text-amber" style="font-size:0.68rem;">MNF</span></div>
+    <div class="kpi-value tabular-nums"><span id="hy-mnf">18.4%</span></div>
+    <span class="kpi-pill emerald" id="hy-mnf-pill">Normal overnight flow</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Main Pipe Speed</span><span class="eng-only font-mono text-blue" style="font-size:0.68rem;">hf=14.88m</span></div>
+    <div class="kpi-value tabular-nums">1.02 <span style="font-size:0.9rem;font-weight:600;color:#64748B;">m/s</span></div>
+    <span class="kpi-pill blue">Healthy flow speed</span>
+  </div>
+</section>
+
+<!-- Friendly Controls -->
+<section class="card stage-in" style="animation-delay:40ms;">
+  <div class="flex-between" style="gap:18px;">
+    <div style="flex:1;min-width:220px;">
+      <div class="flex-between" style="font-size:0.80rem;font-weight:600;color:#475569;">
+        <span>Overnight Pressure Target</span>
+        <span id="hy-prv-lbl" class="font-mono text-blue">18.0 m</span>
+      </div>
+      <input id="sl-hy-prv" type="range" min="12" max="35" step="0.5" value="18" class="civic-slider" style="--accent:#0284C7;" />
+    </div>
+
+    <div class="flex-row">
+      <select id="sel-n1" class="seg-select" aria-label="Pipe Material">
+        <option value="1.2">Plastic Pipes (HDPE/PVC)</option>
+        <option value="1.0">Mixed Pipes</option>
+        <option value="0.5">Iron / Steel Pipes</option>
+      </select>
+
+      <select id="sel-hwc" class="seg-select" aria-label="Pipe Age">
+        <option value="130">Ductile Iron (Good)</option>
+        <option value="140">New Smooth HDPE</option>
+        <option value="90">Old Rough Iron</option>
+      </select>
+
+      <button id="btn-burst-dma5" type="button" class="btn btn-outline-red">Test Pipe Burst (Choti Bori)</button>
+    </div>
+  </div>
+</section>
+
+<!-- Main Pressure Across Town Chart (Always realistic 0–35 m!) -->
+<section class="card stage-in" style="animation-delay:80ms;">
+  <h2 class="card-title">Tap Pressure Across Town (Vena Plant → Ward 4)</h2>
+  <p class="card-takeaway">Every neighborhood should stay above the dashed amber line (12 m) for steady flow to upper floors.</p>
+  <div class="chart-box tall" style="margin-top:14px;"><canvas id="chart-hgl"></canvas></div>
+</section>
+
+<!-- Overnight Flow & Lower Pressure Curves -->
+<section class="grid-2 stage-in" style="animation-delay:120ms;">
+  <div class="card">
+    <h2 class="card-title">Overnight Flow (Midnight – 6 AM)</h2>
+    <p class="card-takeaway">Steady water flowing at 2–4 AM when homes sleep reveals hidden underground pipe leaks.</p>
+    <div class="chart-box" style="margin-top:12px;"><canvas id="chart-mnf"></canvas></div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">How Lower Pressure Cuts Leaks</h2>
+    <p class="card-takeaway">Trimming night pressure from 28 m to 16 m cuts plastic-pipe leaks nearly in half.</p>
+    <div class="chart-box" style="margin-top:12px;"><canvas id="chart-favad"></canvas></div>
+  </div>
+</section>
+
+<!-- Drinking Water Safety Cards -->
+<section class="card stage-in" style="animation-delay:150ms;">
+  <div class="flex-between" style="margin-bottom:14px;">
+    <div>
+      <h2 class="card-title">Drinking Water Safety Check</h2>
+      <p class="card-subtitle">Comparing clean water leaving the Vena plant vs. taps in outer Ward 4.</p>
+    </div>
+    <span class="eng-only chip blue font-mono">IS 10500:2012</span>
+  </div>
+  <div id="quality-strip" class="grid-4"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var E = window.ButiboriEngine;
+  var hglChart, mnfChart, favadChart;
+
+  function initCharts() {
+    if (!window.Chart) return;
+    hglChart = new Chart(document.getElementById('chart-hgl'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Tap Pressure (m head)', data: [], borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.12)', borderWidth: 3, fill: true, tension: 0.2, pointRadius: 6 },
+          { label: 'Minimum Healthy Pressure (12 m)', data: [], borderColor: '#D97706', borderDash: [6, 5], borderWidth: 2, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 12 } } },
+        scales: {
+          y: { beginAtZero: true, max: 38, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Pressure Head (0–35 m)', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+
+    mnfChart = new Chart(document.getElementById('chart-mnf'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Normal Home Use', data: [], borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.28)', fill: true, stack: 'm', tension: 0.3 },
+          { label: 'Small Seepage', data: [], borderColor: '#D97706', backgroundColor: 'rgba(217,119,6,0.32)', fill: true, stack: 'm', tension: 0.3 },
+          { label: 'Pipe Burst', data: [], borderColor: '#DC2626', backgroundColor: 'rgba(220,38,38,0.35)', fill: true, stack: 'm', tension: 0.3 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10 } } },
+        scales: {
+          y: { stacked: true, beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+
+    var heads = [];
+    for (var p = 10; p <= 40; p += 2) heads.push(p);
+    favadChart = new Chart(document.getElementById('chart-favad'), {
+      type: 'line',
+      data: {
+        labels: heads.map(function (h) { return h + 'm'; }),
+        datasets: [
+          { label: 'Iron Pipes', data: heads.map(function (h) { return Number((Math.pow(h / 28, 0.5) * 100).toFixed(1)); }), borderColor: '#0284C7', borderWidth: 2, pointRadius: 0 },
+          { label: 'Mixed Pipes', data: heads.map(function (h) { return Number((Math.pow(h / 28, 1.0) * 100).toFixed(1)); }), borderColor: '#D97706', borderWidth: 2, pointRadius: 0 },
+          { label: 'Plastic (HDPE/PVC)', data: heads.map(function (h) { return Number((Math.pow(h / 28, 1.2) * 100).toFixed(1)); }), borderColor: '#059669', borderWidth: 2.5, pointRadius: 0 },
+          { label: 'Current Setting', data: [], borderColor: '#DC2626', backgroundColor: '#DC2626', pointRadius: 7, showLine: false }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10 } } },
+        scales: {
+          y: { beginAtZero: true, max: 160, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Leak Size vs 28m (%)', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+  }
+
+  function renderPage(st) {
+    var hyd = E.computeHydraulicProfile(st);
+    var mnf = E.computeMNF(st);
+    var fav = E.computeFAVAD(28, 16, st.favadN1);
+    var q = E.computeTapQuality(st);
+
+    document.getElementById('hy-tail').textContent = hyd.tailResidualM.toFixed(1);
+    var tp = document.getElementById('hy-tail-pill');
+    tp.className = 'kpi-pill ' + (hyd.tailResidualM < 12 ? 'red' : 'emerald');
+    tp.textContent = hyd.tailResidualM < 12 ? 'Low — below 12 m goal' : 'Healthy pressure';
+
+    document.getElementById('hy-favad').textContent = fav.reductionPct.toFixed(1) + '%';
+    document.getElementById('hy-mnf').textContent = mnf.mnfPctOfAvg.toFixed(1) + '%';
+    var mp = document.getElementById('hy-mnf-pill');
+    mp.className = 'kpi-pill ' + (mnf.isHighAlert ? 'amber' : 'emerald');
+    mp.textContent = mnf.isHighAlert ? 'High leak alert (>20%)' : 'Normal overnight flow';
+
+    document.getElementById('sl-hy-prv').value = String(st.prvHeadM);
+    document.getElementById('hy-prv-lbl').textContent = st.prvHeadM.toFixed(1) + ' m';
+    document.getElementById('sel-n1').value = String(st.favadN1);
+    document.getElementById('sel-hwc').value = String(st.hwC);
+
+    var bBtn = document.getElementById('btn-burst-dma5');
+    bBtn.className = st.burstDma5 ? 'btn red' : 'btn btn-outline-red';
+    bBtn.textContent = st.burstDma5 ? 'Clear Pipe Burst (Choti Bori)' : 'Test Pipe Burst (Choti Bori)';
+
+    if (hglChart) {
+      hglChart.data.labels = hyd.nodes.map(function (n) { return n.label; });
+      hglChart.data.datasets[0].data = hyd.nodes.map(function (n) { return Number(n.residualM.toFixed(1)); });
+      hglChart.data.datasets[0].pointBackgroundColor = hyd.nodes.map(function (n) { return n.belowMin ? '#DC2626' : '#0284C7'; });
+      hglChart.data.datasets[1].data = hyd.nodes.map(function () { return 12; });
+      hglChart.update('none');
+    }
+    if (mnfChart) {
+      mnfChart.data.labels = mnf.labels;
+      mnfChart.data.datasets[0].data = mnf.legitUse;
+      mnfChart.data.datasets[1].data = mnf.backgroundLeak;
+      mnfChart.data.datasets[2].data = mnf.burstFlow;
+      mnfChart.update('none');
+    }
+    if (favadChart) {
+      var curRel = Number((Math.pow(st.prvHeadM / 28, st.favadN1) * 100).toFixed(1));
+      var heads = [];
+      for (var p = 10; p <= 40; p += 2) heads.push(p);
+      favadChart.data.datasets[3].data = heads.map(function (h) { return Math.abs(h - st.prvHeadM) <= 1.01 ? curRel : null; });
+      favadChart.update('none');
+    }
+
+    var checks = [
+      { name: 'Germ Protection', val: q.tail.cl2.toFixed(2) + ' mg/L', goal: '≥ 0.20 mg/L', ok: q.tail.cl2 >= 0.2 },
+      { name: 'Water Clarity', val: q.tail.turb.toFixed(2) + ' NTU', goal: '≤ 1.00 NTU', ok: q.tail.turb <= 1.0 },
+      { name: 'Minerals (TDS)', val: q.tail.tds + ' mg/L', goal: '≤ 500 mg/L', ok: q.tail.tds <= 500 },
+      { name: 'Iron Level', val: q.tail.iron.toFixed(2) + ' mg/L', goal: '≤ 0.30 mg/L', ok: q.tail.iron <= 0.3 }
+    ];
+    document.getElementById('quality-strip').innerHTML = checks.map(function (c) {
+      return '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:14px;">' +
+        '<div class="flex-between"><span style="font-size:0.82rem;font-weight:700;color:#0F172A;">' + c.name + '</span>' +
+        '<span class="chip ' + (c.ok ? 'emerald' : 'red') + '">' + (c.ok ? 'Safe' : 'Check') + '</span></div>' +
+        '<div class="heading-font tabular-nums" style="font-size:1.25rem;font-weight:800;margin-top:8px;color:#0F172A;">' + c.val + '</div>' +
+        '<div style="font-size:0.74rem;color:#64748B;margin-top:2px;">Safe limit: ' + c.goal + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  document.getElementById('sl-hy-prv').addEventListener('input', function (e) { E.updateState({ prvHeadM: Number(e.target.value) }, 'prv'); });
+  document.getElementById('sel-n1').addEventListener('change', function (e) { E.updateState({ favadN1: Number(e.target.value) }, 'n1'); });
+  document.getElementById('sel-hwc').addEventListener('change', function (e) { E.updateState({ hwC: Number(e.target.value) }, 'hwc'); });
+  document.getElementById('btn-burst-dma5').addEventListener('click', function () {
+    var next = !E.getState().burstDma5;
+    E.logAudit('WARD-8', next ? 'Simulated burst in DMA-5' : 'Cleared burst in DMA-5', next ? 'Pipe burst test started in Ward 8 (Choti Bori).' : 'Ward 8 pipe pressure returned to normal.');
+    E.updateState({ burstDma5: next }, 'burst');
+    E.toast(next ? 'Pipe burst alert in Choti Bori' : 'Pressure restored', next ? 'red' : 'emerald');
+  });
+
+  initCharts();
+  renderPage(E.getState());
+  E.subscribe(renderPage);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Mohgaon &amp; Butibori live water status — updated every 2 seconds{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Action Strip -->
+<section class="card stage-in" style="background:linear-gradient(125deg,#FFFFFF 0%,#F0F9FF 62%,#ECFDF5 100%);border-color:#BAE6FD;padding:22px 26px;">
+  <div class="flex-between">
+    <div>
+      <div class="flex-row" style="gap:8px;margin-bottom:6px;">
+        <span class="chip emerald"><span style="width:7px;height:7px;border-radius:9999px;background:#059669;"></span>Live</span>
+        <span class="text-muted" style="font-size:0.80rem;">Updated every 2 seconds from Vena River plant</span>
+      </div>
+      <h2 class="heading-font" style="margin:0;font-size:1.35rem;font-weight:800;color:#0F172A;">Butibori &amp; Mohgaon Live Water Status</h2>
+    </div>
+    <div class="flex-row">
+      <a href="/citizen" class="btn emerald lg">I'm a Resident (Check My Ward)</a>
+      <a href="/operations" class="btn primary lg">Dispatch Tankers / Manage</a>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Spacious KPI Cards (Max 4 per row, zero micro-bars/acronyms in Simple View) -->
+<section class="kpi-grid-4 stage-in" style="animation-delay:40ms;">
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Water Reaching Taps</span><span class="eng-only font-mono text-blue" style="font-size:0.68rem;">WTP 3.60</span></div>
+    <div class="kpi-value tabular-nums"><span id="ov-supply">1.78M</span> <span style="font-size:0.95rem;font-weight:600;color:#64748B;">L/day</span></div>
+    <span class="kpi-pill blue">Plant capacity: 3.60M L/day</span>
+  </div>
+
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Daily Town Shortage</span><span class="eng-only font-mono text-red" style="font-size:0.68rem;">DEFICIT</span></div>
+    <div class="kpi-value tabular-nums"><span id="ov-short">7.32M</span> <span style="font-size:0.95rem;font-weight:600;color:#64748B;">L/day</span></div>
+    <span class="kpi-pill red" id="ov-short-pill">Short by 7.32M L today</span>
+  </div>
+
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Fairness Across Wards</span><span class="eng-only font-mono text-emerald" style="font-size:0.68rem;" id="ov-uc-eng">UC 0.921</span></div>
+    <div class="kpi-value tabular-nums" id="ov-fair">High (92%)</div>
+    <span class="kpi-pill emerald" id="ov-fair-pill">Balanced water sharing ON</span>
+  </div>
+
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Emergency Tankers Active</span><span class="eng-only font-mono text-amber" style="font-size:0.68rem;">10 KL</span></div>
+    <div class="kpi-value tabular-nums"><span id="ov-tankers">0</span> <span style="font-size:0.95rem;font-weight:600;color:#64748B;">Trips</span></div>
+    <span class="kpi-pill amber">Serving Ward 4 &amp; Choti Bori</span>
+  </div>
+</section>
+
+<!-- Main 65% Map / 35% Live Ward List -->
+<section class="workspace-65-35 stage-in" style="animation-delay:80ms;">
+  <!-- Left: Clean Interactive Map -->
+  <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+    <div class="flex-between">
+      <div>
+        <h2 class="card-title">Mohgaon–Butibori Area Map</h2>
+        <p class="card-subtitle">Click any area card on the right to jump straight to it on the map.</p>
+      </div>
+      <div class="flex-row">
+        <button id="btn-map-osm" type="button" class="btn sm primary">Map</button>
+        <button id="btn-map-svg" type="button" class="btn sm">Offline View</button>
+        <button id="btn-map-reset" type="button" class="btn sm">Reset View</button>
+      </div>
+    </div>
+
+    <div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#F1F5F9;flex:1;">
+      <div id="corridor-map"></div>
+      <div id="offline-svg-wrap" class="hidden" style="width:100%;height:470px;background:#F8FAFC;padding:14px;display:flex;flex-direction:column;">
+        <div class="flex-between" style="font-size:0.76rem;color:#64748B;margin-bottom:6px;">
+          <span>Offline Area Diagram — Mohgaon to Butibori &amp; Vena River</span>
+          <span class="chip emerald">No internet required</span>
+        </div>
+        <svg id="corridor-svg" viewBox="0 0 880 390" style="width:100%;height:100%;"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: 6 Clickable Area Status Cards -->
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+    <div>
+      <h2 class="card-title">Live Area Status</h2>
+      <p class="card-subtitle">6 neighborhoods served across Mohgaon &amp; Butibori.</p>
+    </div>
+    <div id="area-list" style="display:flex;flex-direction:column;gap:9px;flex:1;"></div>
+  </div>
+</section>
+
+<!-- Bottom 2-Column Visuals -->
+<section class="grid-2 stage-in" style="animation-delay:120ms;">
+  <!-- Overhead Water Tanks -->
+  <div class="card">
+    <div class="flex-between" style="margin-bottom:16px;">
+      <div>
+        <h2 class="card-title">Overhead Water Tanks</h2>
+        <p class="card-subtitle">2 working tanks (11.5 Lakh Liters) · 4 older tanks retired.</p>
+      </div>
+      <span class="chip emerald">2 Working</span>
+    </div>
+    <div id="tank-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"></div>
+  </div>
+
+  <!-- Town Water Goals -->
+  <div class="card">
+    <div style="margin-bottom:18px;">
+      <h2 class="card-title">Town Water Goals</h2>
+      <p class="card-subtitle">Progress toward clean, reliable tap water for every home.</p>
+    </div>
+    <div id="goals-list" style="display:flex;flex-direction:column;gap:18px;"></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var E = window.ButiboriEngine;
+  var D = E.DATA;
+  var HOME = [20.938, 79.000];
+  var ZOOM = 13;
+  var map = null, areaMarkers = {}, selectedAreaId = null, tileLoaded = false;
+
+  function areaStatus(info) {
+    if (info.ward.tankerZone) return { label: 'Tanker Zone', cls: 'amber', color: '#D97706' };
+    if (info.pressureTone === 'coral') return { label: 'Low Pressure', cls: 'red', color: '#DC2626' };
+    return { label: 'Good Supply', cls: 'emerald', color: '#059669' };
+  }
+
+  function initMap() {
+    if (!window.L) { setMapMode('svg'); return; }
+    try {
+      map = L.map('corridor-map', { center: HOME, zoom: ZOOM, minZoom: 12, maxZoom: 17 });
+      var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      var errs = 0;
+      tiles.on('tileload', function () { tileLoaded = true; });
+      tiles.on('tileerror', function () { errs++; if (!tileLoaded && errs >= 2) setMapMode('svg'); });
+      setTimeout(function () { if (!tileLoaded && E.getState().mapMode === 'osm') setMapMode('svg'); }, 4500);
+
+      // Subtle NH-44 line & Vena River
+      L.polyline([[20.964, 79.018], [20.9596, 79.0173], [20.9300, 79.0100], [20.9165, 79.0070]], {
+        color: '#64748B', weight: 2.5, dashArray: '6,6', opacity: 0.65
+      }).addTo(map);
+      L.polyline([[20.946, 79.035], [20.9365, 79.0337], [20.9240, 79.0285], [20.9140, 79.0250]], {
+        color: '#0284C7', weight: 5, opacity: 0.55
+      }).addTo(map).bindTooltip('Vena River', { sticky: true });
+
+      // Key clean landmark pills
+      [
+        { label: 'Mohgaon', coords: [20.9596, 79.0173], color: '#0284C7' },
+        { label: 'Vena Plant', coords: [20.9240, 79.0240], color: '#059669' },
+        { label: 'MIDC', coords: [20.9420, 78.9488], color: '#D97706' }
+      ].forEach(function (lm) {
+        L.marker(lm.coords, {
+          icon: L.divIcon({
+            className: '',
+            html: '<div class="map-pill" style="--mc:' + lm.color + ';">' + lm.label + '</div>',
+            iconSize: [0, 0]
+          })
+        }).addTo(map);
+      });
+
+      // Clean area markers
+      D.dmas.forEach(function (d) {
+        var col = d.tankerZone ? '#D97706' : '#0284C7';
+        var mk = L.marker(d.coords, {
+          icon: L.divIcon({
+            className: '',
+            html: '<div class="map-dot" style="--mc:' + col + ';"></div>',
+            iconSize: [18, 18], iconAnchor: [9, 9]
+          })
+        }).addTo(map)
+          .bindTooltip(d.shortName, { direction: 'top', offset: [0, -10] })
+          .bindPopup('<strong>' + d.shortName + '</strong><br/>' + d.pop.toLocaleString('en-IN') + ' residents<br/>' + (d.tankerZone ? 'Tanker-supported area' : 'Piped supply area'));
+        mk.on('click', function () {
+          selectedAreaId = d.id;
+          renderPage(E.getState());
+        });
+        areaMarkers[d.id] = mk;
+      });
+      map.setView(HOME, ZOOM);
+    } catch (_e) { setMapMode('svg'); }
+  }
+
+  function renderOfflineSVG() {
+    var svg = document.getElementById('corridor-svg');
+    if (!svg) return;
+    function proj(lat, lng) {
+      return [
+        E.clamp(((lng - 78.940) / (79.042 - 78.940)) * 780 + 50, 50, 830),
+        E.clamp((1 - (lat - 20.912) / (20.966 - 20.912)) * 310 + 40, 35, 355)
+      ];
+    }
+    var out = '';
+    for (var gx = 60; gx < 880; gx += 80) out += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="390" stroke="#E2E8F0" stroke-width="1"/>';
+    for (var gy = 45; gy < 390; gy += 65) out += '<line x1="0" y1="' + gy + '" x2="880" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1"/>';
+
+    var r1 = proj(20.946, 79.035), r2 = proj(20.9365, 79.0337), r3 = proj(20.9240, 79.0285), r4 = proj(20.9140, 79.0250);
+    out += '<polyline points="' + r1 + ' ' + r2 + ' ' + r3 + ' ' + r4 + '" fill="none" stroke="#38BDF8" stroke-width="11" stroke-linecap="round" opacity="0.6"/>';
+    out += '<text x="' + (r2[0] - 80) + '" y="' + (r2[1] - 6) + '" fill="#0284C7" font-size="11" font-weight="700">Vena River</text>';
+
+    D.dmas.forEach(function (d) {
+      var xy = proj(d.coords[0], d.coords[1]);
+      var col = d.tankerZone ? '#D97706' : '#0284C7';
+      out += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="10" fill="' + col + '" stroke="#FFFFFF" stroke-width="3"/>';
+      out += '<text x="' + xy[0] + '" y="' + (xy[1] + 24) + '" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">' + d.shortName + '</text>';
+    });
+    svg.innerHTML = out;
+  }
+
+  function setMapMode(mode) {
+    var isSvg = mode === 'svg';
+    document.getElementById('corridor-map').classList.toggle('hidden', isSvg);
+    document.getElementById('offline-svg-wrap').classList.toggle('hidden', !isSvg);
+    document.getElementById('btn-map-osm').classList.toggle('primary', !isSvg);
+    document.getElementById('btn-map-svg').classList.toggle('primary', isSvg);
+    if (isSvg) renderOfflineSVG();
+    else if (map) setTimeout(function () { map.invalidateSize(); map.setView(HOME, ZOOM); }, 80);
+  }
+
+  function renderPage(st) {
+    var reg = E.getRegime();
+    var eq = E.computeEquity(st);
+    var wb = E.computeWaterBalance(st);
+    var effSupply = D.meta.effectiveDeliveryMld * reg.factor;
+    var shortMld = Math.max(0, D.meta.grossDemand2021Mld - effSupply);
+    var ticketTankers = E.getDispatchedTankersFromTickets();
+    var totalTankers = eq.totalTankers + ticketTankers;
+    var fairPct = Math.round(eq.activeUC.uc * 100);
+
+    document.getElementById('ov-supply').textContent = effSupply.toFixed(2) + 'M';
+    document.getElementById('ov-short').textContent = shortMld.toFixed(2) + 'M';
+    document.getElementById('ov-short-pill').textContent = 'Short by ' + shortMld.toFixed(2) + 'M L today';
+    document.getElementById('ov-fair').textContent = (fairPct >= 75 ? 'High' : 'Low') + ' (' + fairPct + '%)';
+    document.getElementById('ov-uc-eng').textContent = 'UC ' + eq.activeUC.uc.toFixed(3);
+    var fp = document.getElementById('ov-fair-pill');
+    fp.className = 'kpi-pill ' + (fairPct >= 75 ? 'emerald' : 'amber');
+    fp.textContent = st.optimized ? 'Fair sharing is ON' : 'Outer wards getting less';
+    document.getElementById('ov-tankers').textContent = String(totalTankers);
+
+    // 6 Clickable Area Status Cards
+    var areaBox = document.getElementById('area-list');
+    areaBox.innerHTML = D.dmas.map(function (d) {
+      var info = E.getWardSchedule(d.id);
+      var stObj = areaStatus(info);
+      var sel = selectedAreaId === d.id ? ' selected' : '';
+      return '<button type="button" class="area-item' + sel + '" data-pick-area="' + d.id + '">' +
+        '<div class="flex-between" style="width:100%;">' +
+          '<span style="font-size:0.90rem;font-weight:700;color:#0F172A;">' + d.shortName + '<span class="eng-only font-mono text-muted" style="font-size:0.70rem;margin-left:6px;">' + d.id + '</span></span>' +
+          '<span class="chip ' + stObj.cls + '">' + stObj.label + '</span>' +
+        '</div>' +
+        '<div style="font-size:0.78rem;color:#64748B;">Next tap time: <strong style="color:#334155;">' + info.nextSupply + '</strong></div>' +
+      '</button>';
+    }).join('');
+
+    areaBox.querySelectorAll('[data-pick-area]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-pick-area');
+        selectedAreaId = id;
+        var d = D.dmas.find(function (x) { return x.id === id; });
+        if (d && map && areaMarkers[id]) {
+          setMapMode('osm');
+          map.flyTo(d.coords, 14, { duration: 0.45 });
+          areaMarkers[id].openPopup();
+        }
+        renderPage(E.getState());
+      });
+    });
+
+    // Overhead Water Tanks (simple visual cards)
+    var jitter = st.live ? ((st.tickCount % 5) - 2) * 0.6 : 0;
+    document.getElementById('tank-grid').innerHTML = D.esrs.map(function (e) {
+      var active = e.status === 'Active';
+      var pct = active ? Math.round(E.clamp(e.baseFillPct * reg.factor + jitter, 10, 98)) : 0;
+      return '<div class="tank-card">' +
+        '<div class="flex-between"><span style="font-size:0.82rem;font-weight:700;color:#0F172A;">' + e.name + '</span>' +
+        '<span class="chip ' + (active ? 'emerald' : 'red') + '" style="font-size:0.66rem;padding:2px 7px;">' + (active ? (pct + '% full') : 'Expired') + '</span></div>' +
+        '<div class="progress-track" style="height:8px;"><div class="progress-fill" style="background:' + (active ? '#059669' : '#FCA5A5') + ';transform:scaleX(' + (active ? pct / 100 : 0.08) + ');"></div></div>' +
+        '<div style="font-size:0.72rem;color:#64748B;">' + e.capacityLl.toFixed(2) + ' Lakh Liters · Built ' + e.year + '</div>' +
+      '</div>';
+    }).join('');
+
+    // Town Water Goals (clean horizontal progress bars)
+    var goals = [
+      { label: 'Homes with Piped Water', pct: 33, color: '#DC2626', note: '2,820 of 10,629 properties connected' },
+      { label: 'Working Water Meters', pct: Math.round(st.meteringPct), color: '#D97706', note: 'Helps catch hidden leaks early' },
+      { label: 'Safe Drinking Water', pct: 55, color: '#0284C7', note: 'Tested regularly across wards' },
+      { label: 'Water Bills Collected', pct: 73, color: '#059669', note: 'Funds maintenance & tanker service' }
+    ];
+    document.getElementById('goals-list').innerHTML = goals.map(function (g) {
+      return '<div>' +
+        '<div class="flex-between" style="margin-bottom:6px;">' +
+          '<span style="font-size:0.88rem;font-weight:600;color:#0F172A;">' + g.label + '</span>' +
+          '<span class="tabular-nums" style="font-size:0.90rem;font-weight:800;color:' + g.color + ';">' + g.pct + '%</span>' +
+        '</div>' +
+        '<div class="progress-track"><div class="progress-fill" style="background:' + g.color + ';transform:scaleX(' + (g.pct / 100) + ');"></div></div>' +
+        '<div style="font-size:0.75rem;color:#64748B;margin-top:4px;">' + g.note + '</div>' +
+      '</div>';
+    }).join('');
+    void wb;
+  }
+
+  document.getElementById('btn-map-osm').addEventListener('click', function () { E.updateState({ mapMode: 'osm' }, 'map'); setMapMode('osm'); });
+  document.getElementById('btn-map-svg').addEventListener('click', function () { E.updateState({ mapMode: 'svg' }, 'map'); setMapMode('svg'); });
+  document.getElementById('btn-map-reset').addEventListener('click', function () {
+    if (map) map.setView(HOME, ZOOM);
+    E.toast('Centered on Mohgaon–Butibori', 'blue');
+  });
+
+  initMap();
+  setMapMode(E.getState().mapMode || 'osm');
+  E.fetchTickets().then(function () { renderPage(E.getState()); });
+  renderPage(E.getState());
+  E.subscribe(renderPage);
+})();
+</script>
+{% endblock %}

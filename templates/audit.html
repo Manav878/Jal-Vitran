@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block page_subtitle %}See where pumped water goes and how much money fixing leaks saves{% endblock %}
+
+{% block content %}
+<!-- 4 Spacious KPI Cards -->
+<section class="kpi-grid-4 stage-in">
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Water Pumped Today</span><span class="eng-only font-mono text-blue" style="font-size:0.68rem;">SIV</span></div>
+    <div class="kpi-value tabular-nums"><span id="au-siv">3.60M</span> <span style="font-size:0.9rem;font-weight:600;color:#64748B;">L</span></div>
+    <span class="kpi-pill blue">From Vena River plant</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Lost to Leaks &amp; Theft</span><span class="eng-only font-mono text-red" style="font-size:0.68rem;">NRW</span></div>
+    <div class="kpi-value tabular-nums"><span id="au-nrw">30.0%</span></div>
+    <span class="kpi-pill red" id="au-nrw-pill">Goal: 15% or less</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Pipe Health</span><span class="eng-only font-mono text-amber" style="font-size:0.68rem;" id="au-ili-eng">ILI 11.90</span></div>
+    <div class="kpi-value" id="au-health">Poor</div>
+    <span class="kpi-pill amber" id="au-health-pill">High leakage per home</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Budget Lost Yearly</span><span class="eng-only font-mono text-red" style="font-size:0.68rem;">₹11/kL</span></div>
+    <div class="kpi-value tabular-nums">₹<span id="au-loss">43.36</span> <span style="font-size:0.9rem;font-weight:600;color:#64748B;">L/yr</span></div>
+    <span class="kpi-pill red">Valued at MIDC bulk rate</span>
+  </div>
+</section>
+
+<!-- Big Bold "What If We Fix Leaks?" Money & Water Saved Callout + One-Click Presets -->
+<section class="card stage-in" style="animation-delay:40ms;background:linear-gradient(125deg,#ECFDF5 0%,#FFFFFF 65%,#F0F9FF 100%);border-color:#A7F3D0;">
+  <div class="flex-between">
+    <div>
+      <div style="font-size:0.80rem;font-weight:700;color:#047857;margin-bottom:4px;">Interactive "What If We Fix Leaks?" Simulator</div>
+      <div class="heading-font" style="font-size:1.55rem;font-weight:800;color:#0F172A;">
+        Save <span id="au-save-inr" class="text-emerald tabular-nums">₹0.00 Lakhs/yr</span>
+        &amp; supply <span id="au-save-homes" class="text-blue tabular-nums">0 extra homes</span>
+      </div>
+      <div class="eng-only font-mono text-muted" style="font-size:0.74rem;margin-top:4px;" id="au-eng-meta">UARL = 63.50 KLD · CARL = 756.0 KLD · 268.1 L/conn/day</div>
+    </div>
+    <div class="flex-row">
+      <button id="btn-preset-now" type="button" class="btn">Current Reality</button>
+      <button id="btn-preset-fix" type="button" class="btn emerald lg">Recommended Fix Plan</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Clean Labeled Simulator Cards -->
+<section class="grid-4 stage-in" style="animation-delay:70ms;">
+  <div class="card" style="padding:18px;">
+    <div class="flex-between" style="margin-bottom:6px;">
+      <span style="font-size:0.82rem;font-weight:700;color:#0F172A;">Working Meters</span>
+      <span id="lbl-metering" class="chip blue tabular-nums">35%</span>
+    </div>
+    <input id="sl-metering" type="range" min="35" max="100" step="0.5" value="35.46" class="civic-slider" style="--accent:#0284C7;" />
+    <div style="font-size:0.74rem;color:#64748B;">More meters catch hidden leaks fast.</div>
+  </div>
+
+  <div class="card" style="padding:18px;">
+    <div class="flex-between" style="margin-bottom:6px;">
+      <span style="font-size:0.82rem;font-weight:700;color:#0F172A;">Leak Repair Effort</span>
+      <span id="lbl-alc" class="chip emerald tabular-nums">20%</span>
+    </div>
+    <input id="sl-alc" type="range" min="0" max="100" step="2" value="20" class="civic-slider" style="--accent:#059669;" />
+    <div style="font-size:0.74rem;color:#64748B;">Regular street crew checks &amp; patching.</div>
+  </div>
+
+  <div class="card" style="padding:18px;">
+    <div class="flex-between" style="margin-bottom:6px;">
+      <span style="font-size:0.82rem;font-weight:700;color:#0F172A;">Night Pressure</span>
+      <span id="lbl-prv" class="chip amber tabular-nums">18 m</span>
+    </div>
+    <input id="sl-prv" type="range" min="12" max="30" step="0.5" value="18" class="civic-slider" style="--accent:#D97706;" />
+    <div style="font-size:0.74rem;color:#64748B;">Lower pressure reduces pipe bursts.</div>
+  </div>
+
+  <div class="card" style="padding:18px;">
+    <div class="flex-between" style="margin-bottom:6px;">
+      <span style="font-size:0.82rem;font-weight:700;color:#0F172A;">Illegal Taps Fixed</span>
+      <span id="lbl-unauth" class="chip red tabular-nums">15%</span>
+    </div>
+    <input id="sl-unauth" type="range" min="0" max="100" step="5" value="15" class="civic-slider" style="--accent:#DC2626;" />
+    <div style="font-size:0.74rem;color:#64748B;">Bringing unmetered lines onto billing.</div>
+  </div>
+</section>
+
+<!-- Unclipped Human-Labeled Sankey -->
+<section class="card stage-in" style="animation-delay:100ms;">
+  <div style="margin-bottom:12px;">
+    <h2 class="card-title">Where Does Every Drop Go?</h2>
+    <p class="card-takeaway">Almost 1 in 3 liters pumped never reaches a paying household — fixing street pipe leaks is the fastest source of new water.</p>
+  </div>
+  <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px 14px 20px;overflow-x:auto;">
+    <svg id="iwa-sankey" viewBox="0 0 1040 440" style="width:100%;min-width:740px;height:auto;display:block;"></svg>
+  </div>
+</section>
+
+<!-- Bottom 2 Charts -->
+<section class="grid-2 stage-in" style="animation-delay:130ms;">
+  <div class="card">
+    <h2 class="card-title">Leakage Comparison by Area</h2>
+    <p class="card-takeaway">Lower bars mean healthier pipes. Outer wards (Ward 4 &amp; Choti Bori) need priority repairs.</p>
+    <div class="chart-box" style="margin-top:12px;"><canvas id="chart-ili"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Annual Budget Impact (₹ Lakhs / year)</h2>
+    <p class="card-takeaway">See how much revenue Butibori recovers each year when leaks are repaired.</p>
+    <div class="chart-box" style="margin-top:12px;"><canvas id="chart-waterfall"></canvas></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var E = window.ButiboriEngine;
+  var iliChart = null, wfChart = null;
+
+  function initCharts() {
+    if (!window.Chart) return;
+    iliChart = new Chart(document.getElementById('chart-ili'), {
+      type: 'bar',
+      data: { labels: [], datasets: [{ label: 'Leakage Score', data: [], backgroundColor: [], borderRadius: 6 }] },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F172A' } },
+        scales: {
+          x: { beginAtZero: true, max: 20, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Leakage Severity (lower is better)', color: '#334155' }, ticks: { color: '#334155' } },
+          y: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11 } } }
+        }
+      }
+    });
+    wfChart = new Chart(document.getElementById('chart-waterfall'), {
+      type: 'bar',
+      data: {
+        labels: ['Current Loss', 'Saved Each Year', 'Remaining Loss'],
+        datasets: [{ label: '₹ Lakhs / Year', data: [43.36, 0, 43.36], backgroundColor: ['#DC2626', '#059669', '#D97706'], borderRadius: 6 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F172A' } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: '₹ Lakhs / year', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155', font: { size: 11, weight: '600' } } }
+        }
+      }
+    });
+  }
+
+  function renderSankey(wb) {
+    var svg = document.getElementById('iwa-sankey');
+    if (!svg) return;
+    var siv = Math.max(1, wb.sivKld);
+    var totalH = 260, topY = 48, bw = 20;
+    function pct(k) { return ((k / siv) * 100).toFixed(0) + '%'; }
+    function ml(k) { return (k / 1000).toFixed(2) + 'M L'; }
+
+    var x0 = 24, x1 = 278, x2 = 552, x3 = 824;
+    var hAuth = Math.max(76, (wb.authTotalKld / siv) * totalH);
+    var hNrw = Math.max(96, totalH - hAuth);
+    var yAuth = topY, yNrw = yAuth + hAuth + 26;
+
+    var bmH = Math.max(24, hAuth * (wb.billedMeteredKld / Math.max(1, wb.authTotalKld)));
+    var buH = Math.max(24, hAuth * (wb.billedUnmeteredKld / Math.max(1, wb.authTotalKld)));
+    var uaH = Math.max(20, hAuth - bmH - buH);
+    var yBm = yAuth, yBu = yBm + bmH + 8, yUa = yBu + buH + 8;
+
+    var yApp = yNrw + 4, hApp = Math.max(46, hNrw * (wb.apparentLossKld / Math.max(1, wb.nrwTotalKld)));
+    var yReal = yApp + hApp + 20, hReal = Math.max(96, hNrw * (wb.realLossKld / Math.max(1, wb.nrwTotalKld)));
+
+    var yTh = yApp - 6, hTh = 24, yMe = yTh + hTh + 10, hMe = 24;
+    var yMl = yReal - 6, hMl = 36, yEo = yMl + hMl + 12, hEo = 26, ySp = yEo + hEo + 12, hSp = 32;
+
+    function ribbon(ax, ay, ah, bx, by, bh, color) {
+      var mx = (ax + bx) / 2;
+      return '<path d="M' + ax + ',' + ay + ' C' + mx + ',' + ay + ' ' + mx + ',' + by + ' ' + bx + ',' + by +
+        ' L' + bx + ',' + (by + bh) + ' C' + mx + ',' + (by + bh) + ' ' + mx + ',' + (ay + ah) + ' ' + ax + ',' + (ay + ah) +
+        ' Z" fill="' + color + '" opacity="0.22"/>';
+    }
+    function node(x, y, nh, color, label, sub) {
+      var cy = y + nh / 2;
+      return '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + nh + '" rx="5" fill="' + color + '"/>' +
+        '<text x="' + (x + bw + 8) + '" y="' + (cy - 2) + '" fill="#0F172A" font-size="12" font-weight="700">' + label + '</text>' +
+        '<text x="' + (x + bw + 8) + '" y="' + (cy + 13) + '" fill="#475569" font-size="10.5">' + sub + '</text>';
+    }
+
+    var s = '';
+    s += ribbon(x0 + bw, topY, hAuth, x1, yAuth, hAuth, '#059669');
+    s += ribbon(x0 + bw, topY + hAuth, totalH - hAuth, x1, yNrw, hNrw, '#DC2626');
+    s += ribbon(x1 + bw, yAuth, hAuth * 0.42, x2, yBm, bmH, '#0284C7');
+    s += ribbon(x1 + bw, yAuth + hAuth * 0.42, hAuth * 0.46, x2, yBu, buH, '#059669');
+    s += ribbon(x1 + bw, yAuth + hAuth * 0.88, hAuth * 0.12, x2, yUa, uaH, '#64748B');
+    s += ribbon(x1 + bw, yNrw, hNrw * 0.30, x2, yApp, hApp, '#D97706');
+    s += ribbon(x1 + bw, yNrw + hNrw * 0.30, hNrw * 0.70, x2, yReal, hReal, '#DC2626');
+    s += ribbon(x2 + bw, yApp, hApp * 0.56, x3, yTh, hTh, '#D97706');
+    s += ribbon(x2 + bw, yApp + hApp * 0.56, hApp * 0.44, x3, yMe, hMe, '#F59E0B');
+    s += ribbon(x2 + bw, yReal, hReal * 0.52, x3, yMl, hMl, '#DC2626');
+    s += ribbon(x2 + bw, yReal + hReal * 0.52, hReal * 0.14, x3, yEo, hEo, '#E11D48');
+    s += ribbon(x2 + bw, yReal + hReal * 0.66, hReal * 0.34, x3, ySp, hSp, '#BE123C');
+
+    s += node(x0, topY, totalH, '#0284C7', 'Water Pumped', ml(wb.sivKld) + ' (100%)');
+    s += node(x1, yAuth, hAuth, '#059669', 'Reached Homes', ml(wb.authTotalKld) + ' (' + pct(wb.authTotalKld) + ')');
+    s += node(x1, yNrw, hNrw, '#DC2626', 'Lost to Leaks & Theft', ml(wb.nrwTotalKld) + ' (' + pct(wb.nrwTotalKld) + ')');
+    s += node(x2, yBm, bmH, '#0284C7', 'Metered Homes', ml(wb.billedMeteredKld));
+    s += node(x2, yBu, buH, '#059669', 'Flat-Rate Homes', ml(wb.billedUnmeteredKld));
+    s += node(x2, yUa, uaH, '#64748B', 'Public Use', ml(wb.unbilledAuthKld));
+    s += node(x2, yApp, hApp, '#D97706', 'Theft & Meters', ml(wb.apparentLossKld));
+    s += node(x2, yReal, hReal, '#DC2626', 'Pipe Leaks', ml(wb.realLossKld));
+    s += node(x3, yTh, hTh, '#D97706', 'Illegal Taps', ml(wb.theftKld));
+    s += node(x3, yMe, hMe, '#F59E0B', 'Old Meters', ml(wb.meterErrKld));
+    s += node(x3, yMl, hMl, '#DC2626', 'Main Pipe Leaks', ml(wb.mainsLeakKld));
+    s += node(x3, yEo, hEo, '#E11D48', 'Tank Overflows', ml(wb.esrOverflowKld));
+    s += node(x3, ySp, hSp, '#BE123C', 'House Line Leaks', ml(wb.servicePipeLeakKld));
+
+    svg.innerHTML = s;
+  }
+
+  function renderPage(st) {
+    var wb = E.computeWaterBalance(st);
+    var extraHomes = Math.round((wb.recoveredKld * 1000) / 500); // ~500 L/family/day
+    var healthText = wb.ili < 2 ? 'Excellent' : (wb.ili < 4 ? 'Good' : (wb.ili < 8 ? 'Fair' : 'Poor'));
+    var healthPill = wb.ili < 4 ? 'emerald' : (wb.ili < 8 ? 'amber' : 'red');
+
+    document.getElementById('au-siv').textContent = (wb.sivKld / 1000).toFixed(2) + 'M';
+    document.getElementById('au-nrw').textContent = wb.nrwPct.toFixed(1) + '%';
+    document.getElementById('au-nrw-pill').textContent = wb.nrwPct <= 15 ? 'Meets 15% goal' : 'Goal: 15% or less';
+    document.getElementById('au-nrw-pill').className = 'kpi-pill ' + (wb.nrwPct <= 15 ? 'emerald' : 'red');
+    document.getElementById('au-health').textContent = healthText;
+    document.getElementById('au-ili-eng').textContent = 'ILI ' + wb.ili.toFixed(2);
+    document.getElementById('au-health-pill').className = 'kpi-pill ' + healthPill;
+    document.getElementById('au-health-pill').textContent = Math.round(wb.lConnDay) + ' L lost per home/day';
+    document.getElementById('au-loss').textContent = wb.annualLossLakhs.toFixed(2);
+
+    document.getElementById('au-save-inr').textContent = '₹' + wb.annualRecoveredLakhs.toFixed(2) + ' Lakhs/yr';
+    document.getElementById('au-save-homes').textContent = extraHomes.toLocaleString('en-IN') + ' extra families';
+    document.getElementById('au-eng-meta').textContent = 'UARL = ' + wb.uarlKld.toFixed(2) + ' KLD · CARL = ' + wb.realLossKld.toFixed(1) + ' KLD · ' + wb.lConnDay.toFixed(1) + ' L/conn/day';
+
+    document.getElementById('sl-metering').value = String(st.meteringPct);
+    document.getElementById('sl-alc').value = String(st.alcPct);
+    document.getElementById('sl-prv').value = String(st.prvHeadM);
+    document.getElementById('sl-unauth').value = String(st.unauthRecoveryPct);
+    document.getElementById('lbl-metering').textContent = Math.round(st.meteringPct) + '%';
+    document.getElementById('lbl-alc').textContent = Math.round(st.alcPct) + '%';
+    document.getElementById('lbl-prv').textContent = st.prvHeadM.toFixed(1) + ' m';
+    document.getElementById('lbl-unauth').textContent = Math.round(st.unauthRecoveryPct) + '%';
+
+    renderSankey(wb);
+
+    if (iliChart) {
+      iliChart.data.labels = wb.dmaAudit.map(function (d) { return E.getAreaLabel(d.id); });
+      iliChart.data.datasets[0].data = wb.dmaAudit.map(function (d) { return Number(d.ili.toFixed(2)); });
+      iliChart.data.datasets[0].backgroundColor = wb.dmaAudit.map(function (d) {
+        return d.ili < 2 ? '#059669' : (d.ili < 4 ? '#0284C7' : (d.ili < 8 ? '#D97706' : '#DC2626'));
+      });
+      iliChart.update('none');
+    }
+    if (wfChart) {
+      wfChart.data.datasets[0].data = [
+        Number(wb.annualBaselineLakhs.toFixed(2)),
+        Number(wb.annualRecoveredLakhs.toFixed(2)),
+        Number(wb.annualLossLakhs.toFixed(2))
+      ];
+      wfChart.update('none');
+    }
+  }
+
+  document.getElementById('sl-metering').addEventListener('input', function (e) { E.updateState({ meteringPct: Number(e.target.value) }, 'audit'); });
+  document.getElementById('sl-alc').addEventListener('input', function (e) { E.updateState({ alcPct: Number(e.target.value) }, 'audit'); });
+  document.getElementById('sl-prv').addEventListener('input', function (e) { E.updateState({ prvHeadM: Number(e.target.value) }, 'audit'); });
+  document.getElementById('sl-unauth').addEventListener('input', function (e) { E.updateState({ unauthRecoveryPct: Number(e.target.value) }, 'audit'); });
+
+  document.getElementById('btn-preset-now').addEventListener('click', function () {
+    E.updateState({ meteringPct: 35.46, alcPct: 20, prvHeadM: 18.0, unauthRecoveryPct: 15, burstDma5: false }, 'preset');
+    E.toast('Showing current Butibori baseline', 'blue');
+  });
+  document.getElementById('btn-preset-fix').addEventListener('click', function () {
+    E.updateState({ meteringPct: 90, alcPct: 80, prvHeadM: 15.0, unauthRecoveryPct: 75, burstDma5: false }, 'preset');
+    E.toast('Recommended Fix Plan applied!', 'emerald');
+  });
+
+  initCharts();
+  renderPage(E.getState());
+  E.subscribe(renderPage);
+})();
+</script>
+{% endblock %}

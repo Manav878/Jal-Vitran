@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Respond to citizen reports, dispatch tankers, and balance water fairly{% endblock %}
+
+{% block content %}
+<!-- 1. Live Citizen Requests Inbox (Card Queue) -->
+<section class="card stage-in">
+  <div class="flex-between" style="margin-bottom:16px;">
+    <div>
+      <div class="flex-row">
+        <h2 class="card-title">Live Citizen Requests Inbox</h2>
+        <span class="chip amber" id="op-waiting-chip">0 waiting</span>
+        <span class="chip emerald" id="op-sent-chip">0 tankers sent</span>
+      </div>
+      <p class="card-subtitle">Requests submitted on the <a href="/citizen" style="color:#0284C7;font-weight:600;">Citizen Portal</a> show up here immediately.</p>
+    </div>
+    <a href="/citizen" class="btn sm">Open Citizen Portal</a>
+  </div>
+  <div id="mgmt-ticket-inbox" class="grid-2"></div>
+</section>
+
+<!-- 2. Prominent Fair Water Sharing Switch Card -->
+<section class="card stage-in" style="animation-delay:40ms;background:linear-gradient(125deg,#F0F9FF 0%,#FFFFFF 60%,#ECFDF5 100%);border-color:#BAE6FD;">
+  <div class="flex-between" style="margin-bottom:16px;">
+    <div>
+      <h2 class="card-title">Fair Staggered Water Sharing</h2>
+      <p class="card-subtitle">Turns street valves in rotation so outer wards (Ward 4 &amp; Choti Bori) get fair water without needing new pipes.</p>
+    </div>
+    <button id="btn-toggle-fair" type="button" class="btn emerald lg">Turn ON Fair Sharing</button>
+  </div>
+  <div class="chart-box sm"><canvas id="chart-fair-compare"></canvas></div>
+</section>
+
+<!-- 3. Clean Tanker Schedule Table -->
+<section class="card stage-in" style="animation-delay:80ms;">
+  <div class="flex-between" style="margin-bottom:14px;">
+    <div>
+      <h2 class="card-title">Daily Water Tanker Schedule</h2>
+      <p class="card-subtitle">10,000-liter municipal tankers prioritized for Ward 4 &amp; Choti Bori (400 L per family every 2 days).</p>
+    </div>
+    <span class="chip amber" id="op-tanker-total-chip">Total: 0 trips today</span>
+  </div>
+  <div class="table-wrap">
+    <table class="clean-table">
+      <thead>
+        <tr>
+          <th>Area Name</th>
+          <th>Families Served</th>
+          <th>Tanker Trips Needed</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tanker-table-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 4. Recent Updates Timeline (Human Sentences; Technical log only in Engineer View) -->
+<section class="card stage-in" style="animation-delay:120ms;">
+  <div class="flex-between" style="margin-bottom:14px;">
+    <div>
+      <h2 class="card-title">Recent Updates</h2>
+      <p class="card-subtitle simple-only">Plain-English summary of recent tanker dispatches and water updates.</p>
+      <p class="card-subtitle eng-only">Full timestamped SCADA operator audit trail (Engineer View).</p>
+    </div>
+    <button id="btn-clear-log" type="button" class="btn sm">Clear</button>
+  </div>
+  <div id="updates-timeline" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var E = window.ButiboriEngine;
+  var fairChart = null;
+
+  function initChart() {
+    if (!window.Chart) return;
+    fairChart = new Chart(document.getElementById('chart-fair-compare'), {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Without Fair Sharing (%)', data: [], backgroundColor: '#FCA5A5', borderRadius: 6 },
+          { label: 'With Fair Sharing (%)', data: [], backgroundColor: '#059669', borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 12 } } },
+        scales: {
+          y: { beginAtZero: true, max: 100, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Share of Water Need (%)', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+  }
+
+  function renderInbox(tickets) {
+    var box = document.getElementById('mgmt-ticket-inbox');
+    var waiting = tickets.filter(function (t) { return t.status === 'Pending Review'; }).length;
+    var sent = tickets.reduce(function (acc, t) { return acc + (Number(t.tankers_assigned) || 0); }, 0);
+    document.getElementById('op-waiting-chip').textContent = waiting + ' waiting';
+    document.getElementById('op-sent-chip').textContent = sent + ' tankers sent';
+
+    if (!tickets.length) {
+      box.innerHTML = '<div style="padding:14px;color:#64748B;">No citizen requests yet.</div>';
+      return;
+    }
+
+    box.innerHTML = tickets.map(function (t) {
+      var isRes = t.status === 'Resolved';
+      var cls = isRes ? 'resolved' : (t.kind === 'tanker' ? 'tanker' : 'urgent');
+      var badge = isRes ? 'emerald' : ((t.status === 'Tanker Dispatched' || t.status === 'Crew Dispatched') ? 'blue' : 'amber');
+      return '<div class="ticket-card ' + cls + '">' +
+        '<div class="flex-between">' +
+          '<span class="font-mono" style="font-weight:800;font-size:0.84rem;color:#0F172A;">' + t.id + '</span>' +
+          '<span class="chip ' + badge + '">' + t.status + '</span>' +
+        '</div>' +
+        '<div style="font-size:0.96rem;font-weight:700;color:#0F172A;">' + t.issue_type + ' — ' + t.ward_name + '</div>' +
+        '<div style="font-size:0.82rem;color:#475569;">' + t.location + ' · ' + t.households + ' families affected</div>' +
+        '<div class="flex-row" style="padding-top:8px;border-top:1px solid #F1F5F9;gap:8px;">' +
+          '<button type="button" class="btn sm amber" data-tid="' + t.id + '" data-act="DISPATCH_TANKER">Send Tanker</button>' +
+          '<button type="button" class="btn sm primary" data-tid="' + t.id + '" data-act="SEND_CREW">Send Repair Crew</button>' +
+          '<button type="button" class="btn sm emerald" data-tid="' + t.id + '" data-act="RESOLVE">Mark Resolved</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    box.querySelectorAll('[data-tid]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-tid');
+        var act = btn.getAttribute('data-act');
+        E.actOnTicket(id, act).then(function (res) {
+          var t = res.ticket;
+          var human = act === 'DISPATCH_TANKER'
+            ? ('Dispatched ' + t.tankers_assigned + ' water tanker(s) to ' + t.ward_name + ' (' + t.id + ').')
+            : (act === 'SEND_CREW' ? ('Sent a repair crew to ' + t.ward_name + ' (' + t.id + ').') : ('Marked ' + t.id + ' as resolved.'));
+          E.logAudit('DISPATCH', t.id + ' -> ' + t.status, human);
+          renderInbox(res.tickets);
+          renderPage(E.getState());
+          E.toast(human, act === 'RESOLVE' ? 'emerald' : 'blue');
+        });
+      });
+    });
+  }
+
+  function renderPage(st) {
+    var eq = E.computeEquity(st);
+    var extra = E.getDispatchedTankersFromTickets();
+    var total = eq.totalTankers + extra;
+
+    var fBtn = document.getElementById('btn-toggle-fair');
+    fBtn.textContent = st.optimized ? 'Fair Sharing is ON (Tap to Pause)' : 'Turn ON Fair Sharing';
+    fBtn.className = 'btn lg ' + (st.optimized ? 'emerald' : 'amber');
+    document.getElementById('op-tanker-total-chip').textContent = 'Total: ' + total + ' trips today';
+
+    if (fairChart) {
+      fairChart.data.labels = eq.dmas.map(function (d) { return E.getAreaLabel(d.id); });
+      fairChart.data.datasets[0].data = eq.dmas.map(function (d) { return Math.round(d.preSr * 100); });
+      fairChart.data.datasets[1].data = eq.dmas.map(function (d) { return Math.round(d.postSr * 100); });
+      fairChart.update('none');
+    }
+
+    document.getElementById('tanker-table-body').innerHTML = eq.dmas.map(function (d) {
+      var stChip = d.tankerTrips > 0 ? '<span class="chip amber">Tanker Scheduled</span>' : '<span class="chip emerald">Piped Supply</span>';
+      return '<tr>' +
+        '<td style="font-weight:700;color:#0F172A;">' + E.getAreaLabel(d.id) + '</td>' +
+        '<td class="tabular-nums">' + d.households.toLocaleString('en-IN') + ' families</td>' +
+        '<td class="tabular-nums" style="font-weight:700;color:' + (d.tankerTrips > 0 ? '#D97706' : '#64748B') + ';">' + (d.tankerTrips > 0 ? (d.tankerTrips + ' trips (10 KL)') : 'None needed') + '</td>' +
+        '<td>' + stChip + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var tBox = document.getElementById('updates-timeline');
+    tBox.innerHTML = st.auditLog.length
+      ? st.auditLog.slice(0, 20).map(function (row) {
+          var isEng = st.viewMode === 'engineer';
+          var text = isEng ? ('[' + row.time + '] ' + row.tag + ' — ' + row.message) : (row.human || row.message);
+          return '<div class="timeline-item">' +
+            '<span class="timeline-dot"></span>' +
+            '<div style="flex:1;">' +
+              '<div class="' + (isEng ? 'font-mono' : '') + '" style="color:#0F172A;font-size:' + (isEng ? '0.78rem' : '0.86rem') + ';">' + text + '</div>' +
+              '<div class="simple-only" style="font-size:0.72rem;color:#64748B;margin-top:2px;">Updated at ' + row.time.slice(0, 5) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('')
+      : '<div style="padding:12px;color:#64748B;font-size:0.84rem;">No recent updates yet.</div>';
+  }
+
+  document.getElementById('btn-toggle-fair').addEventListener('click', function () {
+    var next = !E.getState().optimized;
+    E.logAudit('VALVE', 'Fair staggered sharing -> ' + (next ? 'ON' : 'OFF'), next ? 'Turned ON fair staggered water sharing across all 6 areas.' : 'Paused fair staggered water sharing.');
+    E.updateState({ optimized: next }, 'opt');
+    E.toast(next ? 'Fair sharing turned ON (92% fairness)' : 'Fair sharing paused (47% fairness)', next ? 'emerald' : 'amber');
+  });
+
+  document.getElementById('btn-clear-log').addEventListener('click', function () {
+    E.clearServerLogs();
+    E.toast('Activity log cleared in database', 'blue');
+  });
+
+  initChart();
+  E.fetchTickets().then(function (list) { renderInbox(list); renderPage(E.getState()); });
+  renderPage(E.getState());
+  E.subscribe(function (st, reason) {
+    renderPage(st);
+    if (reason === 'tickets' || reason === 'tick') E.fetchTickets().then(renderInbox);
+  });
+})();
+</script>
+{% endblock %}

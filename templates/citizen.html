@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Check your ward's tap schedule, report a leak, or request a water tanker{% endblock %}
+
+{% block content %}
+<!-- Top 2-Column Consumer App Layout -->
+<section class="grid-2 stage-in" style="align-items:start;">
+  <!-- 1. Check My Area's Water Schedule -->
+  <div class="card" style="display:flex;flex-direction:column;gap:18px;">
+    <div>
+      <h2 class="card-title">Check My Area's Water Schedule</h2>
+      <p class="card-subtitle">Pick your neighborhood to see today's tap water time and safety check.</p>
+    </div>
+
+    <div>
+      <label class="field-label" for="citizen-ward-select">Select Your Area</label>
+      <select id="citizen-ward-select" class="civic-input" style="width:100%;min-height:48px;font-size:0.95rem;font-weight:600;">
+        <option value="DMA-1">Mohgaon</option>
+        <option value="DMA-2">Butibori Core</option>
+        <option value="DMA-3">Jijamata / Meghdoot</option>
+        <option value="DMA-4">Ward 7 MIDC</option>
+        <option value="DMA-5">Ward 8 Choti Bori</option>
+        <option value="DMA-6" selected>Ward 4 Outer (Tanker Zone)</option>
+      </select>
+    </div>
+
+    <!-- Friendly Status Summary Card -->
+    <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <div style="font-size:0.78rem;font-weight:600;color:#64748B;">Next Tap Water Time</div>
+        <div id="cz-next-time" class="heading-font" style="font-size:1.45rem;font-weight:800;color:#0284C7;margin-top:4px;">--</div>
+        <div id="cz-share-note" style="font-size:0.80rem;color:#475569;margin-top:4px;">--</div>
+      </div>
+
+      <div style="height:1px;background:#E2E8F0;"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+          <div style="font-size:0.76rem;font-weight:600;color:#64748B;margin-bottom:6px;">Water Pressure</div>
+          <div id="cz-pressure-badge"></div>
+        </div>
+        <div>
+          <div style="font-size:0.76rem;font-weight:600;color:#64748B;margin-bottom:6px;">Drinking Safety</div>
+          <div id="cz-safety-badge"></div>
+        </div>
+      </div>
+
+      <div id="cz-tanker-callout" class="hidden" style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:12px 14px;font-size:0.82rem;color:#92400E;">
+        <strong>Tanker-Supported Area:</strong> Families here receive scheduled 10,000-liter tankers (400 liters per family every 2 days). Use the form on the right if you need an extra emergency tanker.
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Need Help? Tabbed Form -->
+  <div class="card">
+    <div style="margin-bottom:16px;">
+      <h2 class="card-title">Need Help? Submit a Request</h2>
+      <p class="card-subtitle">Sent directly to the Butibori Municipal Officer Desk.</p>
+    </div>
+
+    <!-- Confirmation Banner (hidden until submitted) -->
+    <div id="cz-confirm-banner" class="hidden" style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:14px 16px;margin-bottom:16px;color:#065F46;font-size:0.88rem;">
+      <strong>Request Received!</strong> Your Ticket ID is <span id="cz-confirm-id" class="font-mono" style="font-weight:800;"></span>. Track its live status below.
+    </div>
+
+    <div class="tab-bar" role="tablist">
+      <button id="tab-leak" type="button" class="tab-btn active" role="tab" aria-selected="true">Report a Leak / No Water</button>
+      <button id="tab-tanker" type="button" class="tab-btn" role="tab" aria-selected="false">Request Water Tanker</button>
+    </div>
+
+    <!-- Form A: Leak / No Water -->
+    <form id="form-complaint" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-label" for="cmp-ward">Your Area</label>
+          <select id="cmp-ward" class="civic-input" style="width:100%;">
+            <option value="DMA-1">Mohgaon</option>
+            <option value="DMA-2">Butibori Core</option>
+            <option value="DMA-3">Jijamata / Meghdoot</option>
+            <option value="DMA-4">Ward 7 MIDC</option>
+            <option value="DMA-5" selected>Ward 8 Choti Bori</option>
+            <option value="DMA-6">Ward 4 Outer</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="cmp-issue">Issue Type</label>
+          <select id="cmp-issue" class="civic-input" style="width:100%;">
+            <option value="Pipe Burst">Pipe Burst</option>
+            <option value="Low Pressure" selected>Low Pressure</option>
+            <option value="Dirty Water">Dirty Water</option>
+            <option value="No Water Supply">No Water Supply</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="cmp-location">Landmark / Street</label>
+        <input id="cmp-location" type="text" class="civic-input" style="width:100%;" placeholder="e.g., Near Hanuman Temple, Lane 3" required />
+      </div>
+
+      <div>
+        <label class="field-label" for="cmp-note">Anything else we should know? (Optional)</label>
+        <textarea id="cmp-note" class="civic-textarea" style="width:100%;" placeholder="e.g., Weak tap flow since morning"></textarea>
+      </div>
+
+      <button type="submit" class="btn primary lg" style="width:100%;">Submit Report &amp; Get Ticket ID</button>
+    </form>
+
+    <!-- Form B: Book Water Tanker -->
+    <form id="form-tanker" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-label" for="tnk-ward">Your Area</label>
+          <select id="tnk-ward" class="civic-input" style="width:100%;">
+            <option value="DMA-6" selected>Ward 4 Outer (Tanker Zone)</option>
+            <option value="DMA-5">Ward 8 Choti Bori</option>
+            <option value="DMA-3">Jijamata / Meghdoot</option>
+            <option value="DMA-2">Butibori Core</option>
+            <option value="DMA-4">Ward 7 MIDC</option>
+            <option value="DMA-1">Mohgaon</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="tnk-hh">Families Affected</label>
+          <input id="tnk-hh" type="number" min="1" max="500" value="25" class="civic-input tabular-nums" style="width:100%;" required />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="field-label" for="tnk-urgency">Urgency</label>
+          <select id="tnk-urgency" class="civic-input" style="width:100%;">
+            <option value="High" selected>High (No water today)</option>
+            <option value="Critical">Critical (2+ days dry)</option>
+            <option value="Medium">Medium (Running low)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Estimated Delivery</label>
+          <div id="tnk-eta-preview" style="min-height:42px;display:flex;align-items:center;padding:0 14px;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;font-size:0.82rem;font-weight:700;">45–60 mins</div>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="tnk-location">Tanker Drop-Off Landmark</label>
+        <input id="tnk-location" type="text" class="civic-input" style="width:100%;" placeholder="e.g., ZP Primary School Chowk, Ward 4" required />
+      </div>
+
+      <button type="submit" class="btn amber lg" style="width:100%;">Request 10,000-L Water Tanker</button>
+    </form>
+  </div>
+</section>
+
+<!-- 3. Live Status Step-Tracker Cards -->
+<section class="card stage-in" style="animation-delay:60ms;">
+  <div class="flex-between" style="margin-bottom:16px;">
+    <div>
+      <h2 class="card-title">Live Status of Your Requests</h2>
+      <p class="card-subtitle">Watch progress live as municipal officers assign crews or water tankers.</p>
+    </div>
+    <button id="btn-refresh-tickets" type="button" class="btn sm">Refresh</button>
+  </div>
+  <div id="citizen-tickets-list" class="grid-2"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var E = window.ButiboriEngine;
+
+  function renderSchedule() {
+    var wardId = document.getElementById('citizen-ward-select').value;
+    var info = E.getWardSchedule(wardId);
+    document.getElementById('cz-next-time').textContent = info.nextSupply;
+    document.getElementById('cz-share-note').textContent = info.ward.tankerZone
+      ? 'Also backed up by municipal tankers for unpiped lanes.'
+      : 'Average delivery today: ' + Math.round(info.ward.lpcd) + ' liters per person.';
+
+    document.getElementById('cz-pressure-badge').innerHTML =
+      '<span class="chip ' + (info.pressureTone === 'emerald' ? 'emerald' : (info.pressureTone === 'amber' ? 'amber' : 'red')) + '">' + info.pressureStatus + '</span>' +
+      '<span class="eng-only font-mono text-muted" style="font-size:0.70rem;margin-left:6px;">' + info.headM.toFixed(1) + ' m head</span>';
+
+    document.getElementById('cz-safety-badge').innerHTML = info.safeToDrink
+      ? '<span class="chip emerald">✓ Safe — Tested Today</span>'
+      : '<span class="chip red">⚠ Boil Water Before Use</span>';
+
+    document.getElementById('cz-tanker-callout').classList.toggle('hidden', !info.ward.tankerZone);
+  }
+
+  function renderTickets(tickets) {
+    var box = document.getElementById('citizen-tickets-list');
+    if (!tickets || !tickets.length) {
+      box.innerHTML = '<div style="padding:18px;color:#64748B;">No requests submitted yet.</div>';
+      return;
+    }
+    box.innerHTML = tickets.map(function (t) {
+      var isResolved = t.status === 'Resolved';
+      var isDispatched = t.status === 'Tanker Dispatched' || t.status === 'Crew Dispatched';
+      var cls = isResolved ? 'resolved' : (t.kind === 'tanker' ? 'tanker' : 'urgent');
+
+      var s1 = 'done';
+      var s2 = isResolved ? 'done' : (isDispatched ? 'current' : '');
+      var s3 = isResolved ? 'done' : '';
+
+      return '<div class="ticket-card ' + cls + '">' +
+        '<div class="flex-between">' +
+          '<span class="font-mono" style="font-weight:800;font-size:0.86rem;color:#0F172A;">' + t.id + '</span>' +
+          '<span class="chip ' + (isResolved ? 'emerald' : (isDispatched ? 'blue' : 'amber')) + '">' + t.status + '</span>' +
+        '</div>' +
+        '<div style="font-size:0.96rem;font-weight:700;color:#0F172A;">' + t.issue_type + '</div>' +
+        '<div style="font-size:0.82rem;color:#475569;"><strong>' + t.ward_name + '</strong> · ' + t.location + '</div>' +
+        '<div style="font-size:0.78rem;color:#64748B;">' + t.eta + (t.tankers_assigned > 0 ? (' · ' + t.tankers_assigned + ' tanker(s) on the way') : '') + '</div>' +
+        '<div class="step-tracker">' +
+          '<div class="step-node ' + s1 + '">1. Submitted</div>' +
+          '<div class="step-node ' + s2 + '">2. Team Sent</div>' +
+          '<div class="step-node ' + s3 + '">3. Fixed</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function showConfirm(ticketId) {
+    var ban = document.getElementById('cz-confirm-banner');
+    document.getElementById('cz-confirm-id').textContent = ticketId;
+    ban.classList.remove('hidden');
+  }
+
+  // Tabs
+  var tabLeak = document.getElementById('tab-leak');
+  var tabTanker = document.getElementById('tab-tanker');
+  var formLeak = document.getElementById('form-complaint');
+  var formTanker = document.getElementById('form-tanker');
+  tabLeak.addEventListener('click', function () {
+    tabLeak.classList.add('active'); tabTanker.classList.remove('active');
+    formLeak.classList.remove('hidden'); formTanker.classList.add('hidden');
+  });
+  tabTanker.addEventListener('click', function () {
+    tabTanker.classList.add('active'); tabLeak.classList.remove('active');
+    formTanker.classList.remove('hidden'); formLeak.classList.add('hidden');
+  });
+
+  document.getElementById('citizen-ward-select').addEventListener('change', renderSchedule);
+  document.getElementById('tnk-urgency').addEventListener('change', function (e) {
+    document.getElementById('tnk-eta-preview').textContent = e.target.value === 'Medium' ? '2–3 hours' : '45–60 mins';
+  });
+
+  formLeak.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ws = document.getElementById('cmp-ward');
+    E.createTicket({
+      kind: 'complaint', ward_id: ws.value, ward_name: ws.options[ws.selectedIndex].text,
+      issue_type: document.getElementById('cmp-issue').value,
+      location: document.getElementById('cmp-location').value,
+      citizen_note: document.getElementById('cmp-note').value || 'Reported by resident.',
+      urgency: document.getElementById('cmp-issue').value === 'Pipe Burst' ? 'Critical' : 'Medium',
+      households: 15
+    }).then(function (res) {
+      formLeak.reset(); showConfirm(res.ticket.id); renderTickets(res.tickets);
+      E.toast('Report submitted — Ticket ' + res.ticket.id, 'emerald');
+    });
+  });
+
+  formTanker.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ws = document.getElementById('tnk-ward');
+    E.createTicket({
+      kind: 'tanker', ward_id: ws.value, ward_name: ws.options[ws.selectedIndex].text,
+      issue_type: 'Emergency Tanker Request',
+      households: Number(document.getElementById('tnk-hh').value) || 25,
+      urgency: document.getElementById('tnk-urgency').value,
+      location: document.getElementById('tnk-location').value,
+      citizen_note: '10,000-L water tanker requested via Citizen Portal.'
+    }).then(function (res) {
+      formTanker.reset(); document.getElementById('tnk-hh').value = '25';
+      showConfirm(res.ticket.id); renderTickets(res.tickets);
+      E.toast('Tanker requested — Ticket ' + res.ticket.id, 'amber');
+    });
+  });
+
+  document.getElementById('btn-refresh-tickets').addEventListener('click', function () {
+    E.fetchTickets().then(function (list) { renderTickets(list); E.toast('Updated live status', 'blue'); });
+  });
+
+  renderSchedule();
+  E.fetchTickets().then(renderTickets);
+  E.subscribe(function (_st, reason) {
+    renderSchedule();
+    if (reason === 'tickets' || reason === 'tick') E.fetchTickets().then(renderTickets);
+  });
+})();
+</script>
+{% endblock %}

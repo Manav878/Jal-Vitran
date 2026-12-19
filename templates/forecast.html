@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block page_subtitle %}Daily water rush hours and how Butibori grows from 2021 to 2053{% endblock %}
+
+{% block content %}
+<!-- 4 Spacious KPI Cards -->
+<section class="kpi-grid-4 stage-in">
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Town Population (Today)</span></div>
+    <div class="kpi-value tabular-nums">49,500</div>
+    <span class="kpi-pill blue">Growing to 1,69,653 by 2053</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Daily Need Today</span><span class="eng-only font-mono text-red" style="font-size:0.68rem;">2021</span></div>
+    <div class="kpi-value tabular-nums">9.10M <span style="font-size:0.9rem;font-weight:600;color:#64748B;">L</span></div>
+    <span class="kpi-pill red">31.2M L needed by 2053</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>Morning / Evening Rush</span><span class="eng-only font-mono text-amber" style="font-size:0.68rem;">PF</span></div>
+    <div class="kpi-value tabular-nums" id="fc-kpi-pf">2.7×</div>
+    <span class="kpi-pill amber" id="fc-kpi-pf-pill">Scheduled supply creates spikes</span>
+  </div>
+  <div class="card kpi-card">
+    <div class="kpi-label"><span>2038 Water Projects</span></div>
+    <div class="kpi-value tabular-nums text-emerald" id="fc-kpi-aug">21.9M <span style="font-size:0.9rem;font-weight:600;color:#64748B;">L</span></div>
+    <span class="kpi-pill emerald" id="fc-kpi-aug-pill">Covers 17.4M L 2038 need</span>
+  </div>
+</section>
+
+<!-- Controls -->
+<section class="card stage-in" style="animation-delay:40ms;">
+  <div class="flex-between" style="gap:16px;">
+    <div class="flex-row">
+      <button id="btn-cont-int" type="button" class="btn sm amber">Scheduled Supply (2–4 Days)</button>
+      <button id="btn-cont-247" type="button" class="btn sm">24×7 Continuous Taps</button>
+    </div>
+    <div style="min-width:220px;flex:1;max-width:300px;">
+      <div class="flex-between" style="font-size:0.78rem;font-weight:600;color:#475569;">
+        <span>Time of Day</span>
+        <span id="fc-hour-lbl" class="font-mono text-emerald">07:00</span>
+      </div>
+      <input id="sl-fc-hour" type="range" min="0" max="23" step="1" value="7" class="civic-slider" style="--accent:#059669;" />
+    </div>
+  </div>
+  <div class="flex-row" style="margin-top:14px;padding-top:14px;border-top:1px solid #E2E8F0;">
+    <span style="font-size:0.78rem;font-weight:600;color:#475569;">Include 2038 projects:</span>
+    <button id="tog-wadgaon" type="button" class="btn sm btn-outline-blue">Wadgaon Dam (+6.2M L)</button>
+    <button id="tog-rwh" type="button" class="btn sm btn-outline-emerald">Rainwater (+0.36M L)</button>
+    <button id="tog-stp" type="button" class="btn sm btn-outline-emerald">MIDC Recycled (+11.2M L)</button>
+    <button id="tog-nrw15" type="button" class="btn sm btn-outline-blue">Fix Leaks (+0.54M L)</button>
+  </div>
+</section>
+
+<!-- Hourly Chart -->
+<section class="card stage-in" style="animation-delay:80ms;">
+  <h2 class="card-title">Hourly Water Rush vs. Supply</h2>
+  <p class="card-takeaway">Most families open taps between 6–9 AM and 6–9 PM. Switching to 24×7 continuous supply calms those big spikes.</p>
+  <div class="chart-box tall" style="margin-top:14px;"><canvas id="chart-diurnal"></canvas></div>
+</section>
+
+<!-- Long-Term Growth + 2038 Solution -->
+<section class="grid-2 stage-in" style="animation-delay:120ms;">
+  <div class="card">
+    <h2 class="card-title">Future Town Growth (2021–2053)</h2>
+    <p class="card-takeaway">Water demand triples by 2053 — Butibori needs new plants and tanks well before 2033.</p>
+    <div class="chart-box" style="margin-top:14px;"><canvas id="chart-proj-mld"></canvas></div>
+  </div>
+  <div class="card">
+    <h2 class="card-title">How We Meet the 2038 Goal</h2>
+    <p class="card-takeaway">Recycling treated wastewater for MIDC factories frees clean river water for families.</p>
+    <div class="chart-box" style="margin-top:14px;"><canvas id="chart-aug"></canvas></div>
+  </div>
+</section>
+
+<!-- Storage Cliff -->
+<section class="card stage-in" style="animation-delay:150ms;">
+  <h2 class="card-title">Storage Tanks Needed vs. Usable Existing Tanks</h2>
+  <p class="card-takeaway">By 2033 all existing overhead tanks reach the end of their safe life (0 usable) — new tanks must be built early.</p>
+  <div class="chart-box sm" style="margin-top:14px;"><canvas id="chart-proj-esr"></canvas></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var E = window.ButiboriEngine;
+  var D = E.DATA;
+  var diurnalChart, projMldChart, augChart, projEsrChart;
+
+  function initCharts() {
+    if (!window.Chart) return;
+    diurnalChart = new Chart(document.getElementById('chart-diurnal'), {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Expected Demand', data: [], borderColor: '#DC2626', borderWidth: 2.5, tension: 0.35, pointRadius: 2 },
+          { label: 'Water Delivered', data: [], borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.12)', borderWidth: 2.5, fill: true, tension: 0.35, pointRadius: 2 },
+          { label: 'Plant Limit', data: [], borderColor: '#059669', borderWidth: 2, borderDash: [5, 5], pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 12 } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Liters per hour (thousands)', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155', maxTicksLimit: 12 } }
+        }
+      }
+    });
+
+    projMldChart = new Chart(document.getElementById('chart-proj-mld'), {
+      type: 'line',
+      data: {
+        labels: D.projections.years,
+        datasets: [
+          { label: 'Plant Needed (Million L/day)', data: D.projections.wtpRequired20hMld, borderColor: '#DC2626', borderWidth: 2.4, tension: 0.25 },
+          { label: 'Town Daily Need', data: D.projections.grossDemandMld, borderColor: '#D97706', borderWidth: 2.4, tension: 0.25 },
+          { label: 'Current Plant (3.6M L)', data: D.projections.years.map(function () { return 3.6; }), borderColor: '#0284C7', borderDash: [5, 5], borderWidth: 2, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10 } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Million Liters / day', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+
+    augChart = new Chart(document.getElementById('chart-aug'), {
+      type: 'bar',
+      data: {
+        labels: ['2038 Need', '2038 Supply'],
+        datasets: [
+          { label: '2038 Goal', data: [17.36, 0], backgroundColor: '#DC2626', stack: 's', borderRadius: 5 },
+          { label: 'Current Plant', data: [0, 3.60], backgroundColor: '#0284C7', stack: 's' },
+          { label: 'Fix Leaks', data: [0, 0.54], backgroundColor: '#D97706', stack: 's' },
+          { label: 'Rainwater', data: [0, 0.36], backgroundColor: '#7C3AED', stack: 's' },
+          { label: 'MIDC Recycled', data: [0, 11.23], backgroundColor: '#059669', stack: 's' },
+          { label: 'Wadgaon Dam', data: [0, 6.20], backgroundColor: '#2563EB', stack: 's', borderRadius: 5 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10, font: { size: 10.5 } } } },
+        scales: {
+          x: { stacked: true, grid: { display: false }, ticks: { color: '#334155', font: { weight: '600' } } },
+          y: { stacked: true, beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Million Liters / day', color: '#334155' }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+
+    projEsrChart = new Chart(document.getElementById('chart-proj-esr'), {
+      type: 'bar',
+      data: {
+        labels: D.projections.esrYears,
+        datasets: [
+          { label: 'Storage Needed (Lakh Liters)', data: D.projections.esrRequiredLl, backgroundColor: '#FCA5A5', borderRadius: 5 },
+          { label: 'Usable Existing Tanks', data: D.projections.esrUsableExistingLl, backgroundColor: '#059669', borderRadius: 5 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 12 } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Lakh Liters', color: '#334155' }, ticks: { color: '#334155' } },
+          x: { grid: { display: false }, ticks: { color: '#334155' } }
+        }
+      }
+    });
+  }
+
+  function renderPage(st) {
+    var d24 = E.computeDiurnal24h(st);
+    var aug = E.computeAugmentation2038(st);
+
+    document.getElementById('fc-kpi-pf').textContent = d24.peakFactor.toFixed(1) + '×';
+    document.getElementById('fc-kpi-pf-pill').textContent = st.continuity === '24x7' ? 'Smooth steady demand' : 'Scheduled supply causes spikes';
+    document.getElementById('fc-kpi-pf-pill').className = 'kpi-pill ' + (st.continuity === '24x7' ? 'emerald' : 'amber');
+    document.getElementById('fc-kpi-aug').innerHTML = aug.totalSupply.toFixed(1) + 'M <span style="font-size:0.9rem;font-weight:600;color:#64748B;">L</span>';
+    document.getElementById('fc-kpi-aug-pill').textContent = aug.gapMld <= 0 ? ('Surplus +' + Math.abs(aug.gapMld).toFixed(1) + 'M L') : ('Short −' + aug.gapMld.toFixed(1) + 'M L');
+    document.getElementById('fc-kpi-aug-pill').className = 'kpi-pill ' + (aug.gapMld <= 0 ? 'emerald' : 'red');
+
+    document.getElementById('btn-cont-int').className = 'btn sm ' + (st.continuity !== '24x7' ? 'amber' : '');
+    document.getElementById('btn-cont-247').className = 'btn sm ' + (st.continuity === '24x7' ? 'emerald' : '');
+    document.getElementById('sl-fc-hour').value = String(st.hour);
+    document.getElementById('fc-hour-lbl').textContent = String(st.hour).padStart(2, '0') + ':00';
+
+    document.getElementById('tog-wadgaon').style.opacity = st.augWadgaon ? '1' : '0.45';
+    document.getElementById('tog-rwh').style.opacity = st.augRwh ? '1' : '0.45';
+    document.getElementById('tog-stp').style.opacity = st.augStpReuse ? '1' : '0.45';
+    document.getElementById('tog-nrw15').style.opacity = st.augNrw15 ? '1' : '0.45';
+
+    if (diurnalChart) {
+      diurnalChart.data.labels = d24.labels;
+      diurnalChart.data.datasets[0].data = d24.demand;
+      diurnalChart.data.datasets[1].data = d24.allocated;
+      diurnalChart.data.datasets[2].data = d24.supply;
+      diurnalChart.update('none');
+    }
+    if (augChart) {
+      augChart.data.datasets[1].data = [0, aug.existingWtp];
+      augChart.data.datasets[2].data = [0, aug.nrwRecovery];
+      augChart.data.datasets[3].data = [0, aug.rwh];
+      augChart.data.datasets[4].data = [0, aug.stpReuse];
+      augChart.data.datasets[5].data = [0, aug.wadgaon];
+      augChart.update('none');
+    }
+  }
+
+  document.getElementById('btn-cont-int').addEventListener('click', function () { E.updateState({ continuity: 'intermittent' }, 'cont'); });
+  document.getElementById('btn-cont-247').addEventListener('click', function () { E.updateState({ continuity: '24x7' }, 'cont'); });
+  document.getElementById('sl-fc-hour').addEventListener('input', function (e) { E.updateState({ hour: Number(e.target.value) }, 'hour'); });
+  document.getElementById('tog-wadgaon').addEventListener('click', function () { E.updateState({ augWadgaon: !E.getState().augWadgaon }, 'aug'); });
+  document.getElementById('tog-rwh').addEventListener('click', function () { E.updateState({ augRwh: !E.getState().augRwh }, 'aug'); });
+  document.getElementById('tog-stp').addEventListener('click', function () { E.updateState({ augStpReuse: !E.getState().augStpReuse }, 'aug'); });
+  document.getElementById('tog-nrw15').addEventListener('click', function () { E.updateState({ augNrw15: !E.getState().augNrw15 }, 'aug'); });
+
+  initCharts();
+  renderPage(E.getState());
+  E.subscribe(renderPage);
+})();
+</script>
+{% endblock %}
