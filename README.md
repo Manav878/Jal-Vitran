@@ -43,7 +43,6 @@ Built with a clean light theme, a **Simple vs. Engineer** view toggle, 14 intera
 
 ## 🚀 How to Run
 
-### 1. Clone & enter the project
+### 1. Start The Code
 ```bash
-git clone [https://github.com/YOUR_USERNAME/Jal-Vitran.git](https://github.com/YOUR_USERNAME/Jal-Vitran.git)
-cd Jal-Vitran
+python app.py
